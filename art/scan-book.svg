@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">
+  <defs>
+    <linearGradient id="cover" x2=".68" y2="1">
+      <stop stop-color="#9af1d5"/>
+      <stop offset="1" stop-color="#42bf98"/>
+    </linearGradient>
+    <linearGradient id="spine">
+      <stop stop-color="#11856b"/>
+      <stop offset=".44" stop-color="#35c29f"/>
+      <stop offset="1" stop-color="#60d7b0"/>
+    </linearGradient>
+    <linearGradient id="paper" x2="0" y2="1">
+      <stop stop-color="#b7d8c7"/>
+      <stop offset=".65" stop-color="#fff9e6"/>
+      <stop offset="1" stop-color="#d1dfce"/>
+    </linearGradient>
+  </defs>
+  <g transform="rotate(-9.5 50 50)">
+    <path fill="#138269" d="M16 72h68v16q0 2-2 2H22q-6 0-6-6Z"/>
+    <path fill="url(#paper)" d="M23 80h59v8H23a4 4 0 0 1 0-8Z"/>
+    <path stroke="#678f80" stroke-width=".6" opacity=".6" d="M22 83h60m-54 2.5h54"/>
+    <path fill="#ffd16a" d="M60 84h10v14l-5-3.5-5 3.5Z"/>
+    <path fill="#de9334" d="M60 84h10v3H60Z"/>
+    <path fill="#16896f" d="M16 22q0-9 8-9h56q4 0 4 4v59q0 4-4 4H23q-7 0-7 5Z"/>
+    <path fill="url(#cover)" d="M16 19q0-9 8-9h56q4 0 4 4v59q0 5-4 5H23q-7 0-7 6Z"/>
+    <path fill="url(#spine)" d="M16 19q0-9 8-9h2v68h-3q-7 0-7 6Z"/>
+    <path stroke="#c5ffea" opacity=".65" d="M26 10v68"/>
+    <path stroke="#117e66" stroke-width="2.4" opacity=".66" stroke-linecap="round" d="M35 21h27m-27 5h17"/>
+    <path stroke="#e7fff8" stroke-width="1.6" stroke-linecap="round" d="M67 33h8"/>
+    <rect x="21" y="39" width="66" height="29" rx="4" fill="#08493b" opacity=".18"/>
+    <rect x="20" y="37" width="66" height="29" rx="4" fill="#fbfff5"/>
+    <path d="M0 0h116" transform="translate(26.32 46) scale(.46 1)" stroke="#103d33" stroke-width="9"
+      stroke-dasharray="1 2 1 1 2 1 2 1 1 1 1 1 1 1 2 2 1 1 2 1 2 1 1 2 1 1 1 1 2 1 1 1 2 2 1 1 1 1 2 1 1 1 1 2 2 1 2 1 1 1 2 1 2 2 1 1 1 1 1 1 2 1 1 2 2 1 1 1 1 1 2 1 1 2 1 1 1 1 2 1 1 2 1 1 2 1 2 1 1 1"/>
+    <text x="53" y="62" text-anchor="middle" font-family="monospace" font-weight="bold" font-size="11" letter-spacing=".7" fill="#133d34">D120351</text>
+  </g>
+</svg>

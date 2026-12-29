@@ -1,0 +1,32 @@
+.demo-work,
+.demo-work .field,
+.demo-time { min-width: 0 }
+.demo-work .field { display: grid; gap: 6px; font-size: 14px; font-weight: 600 }
+.demo-work select, .demo-work input, .demo-copy textarea {
+  display: block; width: 100%; min-width: 0; min-height: 45px; margin: 0; padding: 9px;
+  border: 1px solid #d6e1dc; border-radius: 10px; background: white; color: inherit;
+  font: inherit; font-size: 16px; font-weight: 500;
+}
+.demo-work input[type=date] { appearance: none; -webkit-appearance: none }
+.demo-work .note { margin-top: -5px }
+.demo-time { display: grid; grid-template-columns: minmax(0, 1fr) 84px; gap: 10px }
+.demo-shelf { overflow-wrap: anywhere }
+.demo-grid {
+  table-layout: fixed; width: 100%; border-spacing: 0; text-align: center; overflow: hidden;
+  border: 1px solid #dbe5df; border-radius: 9px; font-size: 12px; line-height: 1.4;
+}
+.demo-grid th, .demo-grid td { padding: 9px 2px; overflow-wrap: anywhere; word-break: normal }
+.demo-grid th { font-weight: 600; background: #f3f7f5; color: #53645e }
+.demo-grid th:nth-child(2) { width: 30% }
+.demo-grid td { border-top: 1px solid #dbe5df; font-variant-numeric: tabular-nums }
+.demo-grid :is(th, td) + :is(th, td) { border-left: 1px solid #dbe5df }
+.demo-grid td:nth-child(-n+2) { background: #fff2cc }
+.demo-copy .demo-row, .demo-copy .demo-preview {
+  min-height: 44px; display: flex; align-items: center; width: 100%; gap: 6px;
+  font-size: 14px; font-weight: 550; color: #087565;
+}
+.demo-copy .demo-row { justify-content: space-between }
+.demo-copy .demo-row span { font-size: 13px; color: #53645e }
+.demo-copy .demo-preview { justify-content: center }
+.demo-copy [role=status] { color: #086c5c; text-align: center }
+.demo-copy [hidden] { display: none }

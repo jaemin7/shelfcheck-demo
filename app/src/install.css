@@ -1,0 +1,36 @@
+.invite.wrap { width:min(92%,460px); padding-top:max(8vh,env(safe-area-inset-top)); }
+.invite .card { padding:26px; }
+.invite .brand { margin-bottom:28px; font-size:20px }
+.invite .brand img { width:32px }
+.invite h1 { font-size:23px; margin-bottom:12px }
+.invite p { color:#40544d; font-size:16px; line-height:1.6 }
+.invite input,.invite textarea { width:100%; font-size:16px; border-radius:10px; margin-top:17px; padding:12px; border:1px solid #bacac3 }
+.invite [role=alert] {color:#9d281f;margin-top:8px}
+.install-guide { padding:15px 17px 17px; border:1px solid #cae7dc; background:#edfaf4; border-radius:16px; margin:0 0 16px; color:#214639 }
+.install-guide h2 { font-size:17px; color:#036148 }
+.install-guide p, .dialog-body .install-guide p { display:flex; align-items:flex-start; gap:10px; margin:12px 0 0; font-size:15px; color:inherit; line-height:1.45 }
+.install-guide p svg { color:var(--green); margin-top:1px }
+.install-guide .icon-button { margin:-6px; background:none }
+.offline-warning { flex-wrap:wrap }
+.offline-warning button { font-weight:700; text-decoration:underline }
+
+dialog:has(.release-notes) { width:min(420px,91%) }
+.dialog-body:has(.release-notes) > .line { margin-bottom:20px }
+.dialog-body:has(.release-notes) h2 { font-size:21px; gap:9px; letter-spacing:-.035em }
+.release-badge { border-radius:8px; padding:4px 9px; background:var(--green); color:white; font-size:16px; font-weight:750; letter-spacing:0 }
+.release-notes ul { display:grid; gap:18px; list-style:none }
+.release-notes li { display:flex; align-items:flex-start; gap:12px; color:#51655e; font-size:15px; line-height:1.45 }
+.release-notes li > span { flex:none; display:grid; place-items:center; width:40px; height:40px; background:#eaf7f1; border-radius:12px; color:var(--green) }
+.release-notes svg { width:22px; height:22px }
+.release-notes strong { display:block; font-size:17px; color:#18342a; margin-bottom:3px; font-weight:710 }
+.scan-tip { margin-top:20px; border-radius:12px; background:#f3f6f5; color:#435b51; padding:13px 15px; line-height:1.55; font-size:14px }
+.scan-tip b { color:var(--green); margin-right:4px }
+@media (max-height:730px) {
+  .release-notes ul { gap:12px }
+  .release-notes .scan-tip { margin-top:14px; padding:10px 12px }
+  .dialog-body:has(.release-notes) > .line { margin-bottom:14px }
+}
+@media (max-width:360px) {
+  .dialog-body:has(.release-notes) h2 { font-size:18px }
+  .release-badge { font-size:14px; white-space:nowrap }
+}

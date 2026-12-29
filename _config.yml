@@ -1,0 +1,6 @@
+# Serve the browser demo only. The application source stays in the repository.
+exclude:
+  - app
+  - test
+  - README.md
+  - CHANGELOG.md

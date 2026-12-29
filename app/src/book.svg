@@ -1,0 +1,33 @@
+<svg width="240" height="180" viewBox="0 0 240 180" xmlns="http://www.w3.org/2000/svg">
+<defs>
+  <linearGradient id="cover" x1=".25" y1="0" x2=".85" y2="1">
+    <stop stop-color="#9aefcf"/><stop offset=".54" stop-color="#5dd6ae"/><stop offset="1" stop-color="#40bc94"/>
+  </linearGradient>
+  <linearGradient id="spine" x1="0" y1="0" x2="1" y2="0">
+    <stop stop-color="#149576"/><stop offset=".4" stop-color="#47ceaa"/><stop offset="1" stop-color="#209f7e"/>
+  </linearGradient>
+  <linearGradient id="pages" x1="0" y1="0" x2="0" y2="1">
+    <stop stop-color="#b9d7cd"/><stop offset="1" stop-color="#edf6e8"/>
+  </linearGradient>
+  <filter id="blur" x="-40%" width="180%" y="-120%" height="340%"><feGaussianBlur stdDeviation="6"/></filter>
+</defs>
+<ellipse cx="119" cy="151" rx="74" ry="8" fill="#031b15" opacity=".48" filter="url(#blur)"/>
+<g transform="translate(120 87) rotate(-10) translate(-120 -87)">
+ <path d="M57 33Q57 21 70 21H172Q179 21 179 28V149Q179 155 173 155H70Q57 155 57 142Z" fill="#208367"/>
+ <path d="M68 133H176V151H67Q58 151 58 142T68 133Z" fill="url(#pages)"/>
+ <path d="M71 144H176M69 148H176" stroke="#7eac9a" stroke-width="1" opacity=".6"/>
+ <path d="M139 142h17v28l-8.4-5-8.6 5Z" fill="#ffce64"/>
+ <path d="M139 142h17v7l-17-2Z" fill="#da8e3d"/>
+ <path d="M57 29Q57 17 70 17H173Q179 17 179 24V130Q179 137 173 137H69Q57 137 57 147Z" fill="#157f66"/>
+ <path d="M57 29Q57 16 70 16H173Q179 16 179 22V128Q179 134 173 134H69Q57 134 57 146Z" fill="url(#cover)"/>
+ <path d="M57 29Q57 16 70 16h5v118h-6q-12 0-12 12Z" fill="url(#spine)"/>
+ <path d="M77 17v116" stroke="#c5ffe2" opacity=".55"/>
+ <path d="M90 36h48M90 44h30" stroke="#168362" stroke-width="4.5" stroke-linecap="round" opacity=".7"/>
+ <path d="M155 57h13" stroke="#eafff4" stroke-width="2.2" stroke-linecap="round" opacity=".8"/>
+ <rect x="69" y="68" width="117" height="51" rx="7" fill="#004736" opacity=".21"/>
+ <rect x="67" y="65" width="117" height="51" rx="7" fill="#fcfff7"/>
+ <path d="M79 73v14m3-14v14m6-14v14m6-14v14m9-14v14m6-14v14m4-14v14m11-14v14m3-14v14m10-14v14m12-14v14m3-14v14m9-14v14m9-14v14" stroke="#173c39" stroke-width="2"/>
+ <path d="M85 73v14m14-14v14m19-14v14m14-14v14m11-14v14m14-14v14m9-14v14" stroke="#173c39" stroke-width="4"/>
+ <text x="125" y="108" text-anchor="middle" font-size="19" font-weight="700" letter-spacing="1" font-family="Arial,sans-serif" fill="#122f2b">W910001</text>
+</g>
+</svg>
