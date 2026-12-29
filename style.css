@@ -45,10 +45,12 @@ h2 { font-size:16px; gap:6px; font-weight:705; letter-spacing:-.035em }
 .panel { background:white; padding:10px 16px; border-radius:16px; border:1px solid var(--line); box-shadow:0 3px 9px #19352407 }
 main>section, #manual { margin-top:12px }
 .tally { padding-block:5px 2px }
-.sheet-actions button,.work,.recent button { font-size:13px; font-weight:560 }
-.sheet-actions button { height:42px; color:var(--green) }
-.sheet-actions button:disabled { color:#596d64;opacity:.8 }
-.sheet-actions button+button:before { content:"";height:16px;border-left:1px solid var(--line);margin:0 6px 0 11px }
+.work,.recent button { font-size:13px; font-weight:560 }
+.sheet-actions { gap:12px; margin-block:-1px }
+.sheet-actions button { min-height:44px; font-size:13px; font-weight:650; gap:6px; color:var(--green) }
+.sheet-actions button:disabled { color:#78877f; opacity:1 }
+.sheet-actions #preview { position:relative; padding-left:12px }
+.sheet-actions #preview:before { content:""; position:absolute; left:0; height:16px; border-left:1px solid var(--line) }
 .sheet-actions svg { width:17px;height:17px }
 .discard { --ink:#dd473e;--pale:#fff0ee;--edge:#f5c9c5 }
 .truck { --ink:#2c6cdd;--pale:#edf4ff;--edge:#bed5ff }
@@ -183,6 +185,14 @@ body:has(dialog[open]) { overflow:hidden }
   body { max-width:390px; border-radius:26px; box-shadow:0 0 0 1px #142a2610,0 12px 44px #193e361a; margin:18px auto }
   header { border-radius:26px 26px 0 0 }
 }
+@media(max-width:375px) {
+  .sheet-actions { gap:8px }
+  .sheet-actions #preview { padding-left:8px }
+  .sheet-actions button { gap:4px }
+}
+@media(max-width:350px) {
+  .sheet-actions svg { display:none }
+}
 @media(max-width:355px) {
   .brand { font-size:16px; gap:4px }
   .brand img { width:23px }
@@ -190,8 +200,6 @@ body:has(dialog[open]) { overflow:hidden }
   .headline button { padding:0 7px; font-size:13px }
   h1 { font-size:19px }
   .panel { padding-inline:11px }
-  .sheet-actions button { font-size:12px; gap:3px }
-  .sheet-actions button+button:before { margin:0 4px 0 7px }
   #idle p, #manual input::placeholder { font-size:12px }
   .work b { font-size:12px }
   .stats,.breakdown { font-size:12px }
