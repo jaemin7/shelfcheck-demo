@@ -1,0 +1,29 @@
+<svg viewBox="0 0 200 284" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <linearGradient id="paper" x2="0" y2="1"><stop stop-color="#ffe8b7"/><stop offset="1" stop-color="#ffad68"/></linearGradient>
+    <linearGradient id="sun" x2=".42" y2="1"><stop stop-color="#ff8836"/><stop offset="1" stop-color="#db3e24"/></linearGradient>
+    <clipPath id="globe"><circle cx="103" cy="148" r="65"/></clipPath>
+  </defs>
+  <path fill="url(#paper)" d="M0 0h200v284H0z"/>
+  <g font-family="Noto Serif KR,AppleMyungjo,Batang,serif" text-anchor="middle" fill="#492a25">
+    <text x="104" y="51" font-size="25" letter-spacing="-1.2" font-weight="700">여름의 궤도</text>
+    <text x="105" y="67" font-size="6" letter-spacing="3.4" font-family="Georgia,serif">SUMMER ORBIT</text>
+  </g>
+  <g fill="none" stroke="#8e4430" stroke-width=".9" transform="rotate(-29 103 148)">
+    <ellipse cx="103" cy="148" rx="114" ry="23"/>
+    <ellipse cx="103" cy="148" rx="125" ry="34" opacity=".5"/>
+  </g>
+  <circle cx="103" cy="148" r="65" fill="url(#sun)"/>
+  <g clip-path="url(#globe)" transform="rotate(-29 103 148)" stroke="#ffdda4" fill="none">
+    <path stroke-width="2" d="M-11 148a114 23 0 0 0 228 0"/><path d="M-22 148a125 34 0 0 0 250 0"/>
+  </g>
+  <g fill="#7f271f">
+    <path d="M49 77q0 10 8 10q-8 1 -8 10q0 -9 -8 -10q8 0 8 -10M174 159q0 6 6 6q-6 0 -6 6q0 -6 -6 -6q6 0 6 -6"/>
+    <circle cx="180" cy="78" r="4"/><circle cx="31" cy="108" r="1.8"/><circle cx="55" cy="201" r="2.5"/>
+  </g>
+  <circle cx="130" cy="120" r="7" fill="#ffe6aa"/>
+  <path fill="#d75829" d="M0 205Q26 192 72 214T156 205L200 178V284H0Z"/>
+  <path fill="#b83a23" d="M0 202C71 234 96 231 200 202V284H0Z"/>
+  <path fill="#832927" d="M0 239Q58 207 123 233T200 214V284H0Z"/>
+  <path fill="#5e2324" d="M0 242Q130 267 200 222V284H0Z"/>
+</svg>

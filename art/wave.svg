@@ -1,0 +1,23 @@
+<svg viewBox="0 0 200 284" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink">
+  <defs>
+    <linearGradient id="sea" x2=".12" y2="1"><stop stop-color="#15356c"/><stop offset="1" stop-color="#3677af"/></linearGradient>
+    <path id="wave" d="M-12 155 C53 213 96 182 122 149 S198 101 224 120" stroke-linecap="round"/>
+    <g id="lines"><use xlink:href="#wave"/><use xlink:href="#wave" y="4"/><use xlink:href="#wave" y="8"/><use xlink:href="#wave" y="12"/><use xlink:href="#wave" y="16"/><use xlink:href="#wave" y="20"/><use xlink:href="#wave" y="24"/></g>
+  </defs>
+  <path fill="url(#sea)" d="M0 0h200v284H0z"/>
+  <g fill="#fff8e5" font-family="Noto Serif KR,AppleMyungjo,Batang,serif" font-weight="600" font-size="27">
+    <text x="25" y="54">파도의</text><text x="25" y="89">지도</text>
+  </g>
+  <g stroke="#b8e7f4" fill="none" opacity=".8" stroke-width=".65">
+    <circle cx="155" cy="61" r="17"/><path d="M132 61H178 M155 37V85 M144 50L166 72 M166 50L144 72"/>
+  </g>
+  <path d="M155 40 L158 59 171 61 158 63 155 82 152 63 139 61 152 59Z" fill="#f3e7bd"/>
+  <g fill="none" stroke="#f9f9df" stroke-width="1.6"><path d="M84 121q6 -1 9 4q2 -5 10 -7 M99 111q4 -1 6 3q2 -5 6 -5 M57 148q5 -1 7 3q1 -4 7 -5"/></g>
+  <path fill="#90dbd5" d="M-12 155 C53 213 96 182 122 149 S198 101 224 120V284H-12Z"/>
+  <g fill="none" stroke="#c5f0ed"><use xlink:href="#lines" y="-6" stroke-width="1.65"/><use xlink:href="#lines" y="22"/></g>
+  <path fill="#208bb0" d="M0 176Q40 147 104 191T200 176V284H0Z"/>
+  <g stroke="#7ee0e4" stroke-width="1.6" fill="none"><use xlink:href="#lines" transform="translate(210 61) scale(-1 .89)"/></g>
+  <path fill="#194d83" d="M0 213C51 233 100 225 155 179 Q180 155 200 157V284H0Z"/>
+  <g fill="none" stroke="#85c7de" stroke-width="1.3"><use xlink:href="#lines" y="47"/><use xlink:href="#lines" y="75"/></g>
+  <path d="M0 224Q28 202 92 229T200 214V284H0Z" fill="#142e60"/>
+</svg>
