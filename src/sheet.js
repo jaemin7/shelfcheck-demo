@@ -70,8 +70,9 @@
     }
   }
 
-  function preview(context) {
-    const { shelf, open } = context
+  function preview({ shelf, open }) {
+    const copied = shelf.pendingPaste
+    const previous = shelf.sheetRow ?? Array(headings.length).fill('')
     const root = open('입력 시트', `
       <div class="stack">
         <div class="row demo-heading"><strong class="demo-shelf"></strong><span class="demo-badge">모의 시트</span></div>
@@ -79,22 +80,37 @@
           <thead><tr></tr></thead>
           <tbody><tr></tr></tbody>
         </table>
-        <p class="note">${shelf.records.length ? '5칸은 ‘작업자’부터, 3칸은 ‘총 권수’부터 붙여넣어요.' : '스캔한 책이 여기에 집계돼요.'}<br>실제 시트에는 기록되지 않아요.</p>
-        <button class="primary">${copyIcon}시트용 복사</button>
+        <p class="note"><span role="status"></span><br>실제 시트에는 기록되지 않아요.</p>
+        <button class="primary" type="button"><svg aria-hidden="true"><use href="#ico-paste"/></svg>붙여넣기</button>
       </div>`)
     root.querySelector('.demo-shelf').textContent = shelf.name
     const [header, row] = root.querySelectorAll('tr')
-    const cells = values(shelf)
     for (const [index, title] of headings.entries()) {
       const th = document.createElement('th')
       th.scope = 'col'
       th.textContent = title
       header.append(th)
-      row.insertCell().textContent = cells[index]
+      row.insertCell().textContent = previous[index]
     }
     const button = root.querySelector('.primary')
-    button.disabled = !shelf.records.length
-    button.onclick = () => copy(context)
+    const status = root.querySelector('[role=status]')
+    if (!copied) {
+      button.disabled = true
+      status.textContent = shelf.sheetRow ? '이 선반에 마지막으로 붙여넣은 결과예요.'
+        : shelf.records.length ? '선반 집계에서 ‘시트용 복사’를 먼저 눌러 주세요.'
+        : '책을 스캔한 뒤 선반 집계에서 ‘시트용 복사’를 눌러 주세요.'
+      return
+    }
+    const start = headings.length - copied.length
+    status.textContent = '‘' + headings[start] + '’부터 ' + copied.length + '칸에 붙여넣을 수 있어요.'
+    button.onclick = () => {
+      shelf.sheetRow = [...previous.slice(0, start), ...copied]
+      shelf.pendingPaste = null
+      for (const [i, value] of shelf.sheetRow.entries()) row.cells[i].textContent = value
+      button.disabled = true
+      button.innerHTML = '<svg aria-hidden="true"><use href="#ico-tick"/></svg>붙여넣기 완료'
+      status.textContent = '‘' + headings[start] + '’부터 ' + copied.length + '칸을 채웠어요.'
+    }
   }
 
   function copy({ shelf, open, close, notify, refresh }) {
@@ -136,7 +152,10 @@
         save()
         refresh()
       } else if (full) return
-      const text = values(shelf).slice(full ? 0 : 2).join('\t')
+      // 모의 시트는 이 선반에서 복사한 값만 사용하며 기기 클립보드를 읽지 않는다.
+      const copied = values(shelf).slice(full ? 0 : 2)
+      shelf.pendingPaste = copied
+      const text = copied.join('\t')
       resetFallback()
       for (const button of buttons) button.disabled = true
       try {
@@ -145,7 +164,7 @@
         if (!form.closest('dialog[open]')) return
         manual.value = text
         manual.hidden = status.hidden = false
-        status.textContent = '위 내용을 직접 복사해 ' + target + '에 붙여넣으세요.'
+        status.textContent = '모의 시트에는 바로 붙여넣을 수 있어요. 다른 앱에 넣으려면 위 내용을 직접 복사해 ' + target + '에 붙여넣으세요.'
         manual.focus()
         manual.select()
         status.scrollIntoView({ block: 'nearest' })
@@ -155,7 +174,7 @@
       }
       if (!form.closest('dialog[open]')) return
       close()
-      notify(target + '에 붙여넣으세요.')
+      notify(copied.length + '칸 복사 완료 · ‘입력 시트 열기’를 눌러 주세요.')
     }
   }
 

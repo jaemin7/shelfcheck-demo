@@ -19,6 +19,7 @@
   border: 1px solid #dbe2e7; border-radius: 9px; font-size: 12px; line-height: 1.35;
 }
 .demo-grid th, .demo-grid td { padding: 9px 3px; overflow-wrap: anywhere }
+.demo-grid td { height: 42px }
 .demo-grid th { font-weight: 650; background: #1f4e78; color: white; padding: 11px 1px }
 .demo-grid th:first-child { width: 19% }
 .demo-grid th:nth-child(2) { width: 30% }

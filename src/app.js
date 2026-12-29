@@ -53,7 +53,7 @@
       '<p><b>안드 v2.3 체험판</b>에서 서가 한 칸을 정리해 보세요. 실제 카메라와 도서관 자료를 사용하지 않아요.</p>' +
       '<p><b>카메라 켜기</b>를 누르면 가상 도서 다섯 권이 지나가요. 첫 책의 중복 스캔과 두 번째 책의 5·6 오인식을 확인해 보세요.</p>' +
       '<p>표지나 등록번호로 한 권씩 조회할 수도 있어요. 같은 선반에서 같은 책은 한 번만 세요.</p>' +
-      '<p><b>시트용 복사</b>로 한 행을 복사하거나 <b>입력 시트 열기</b>로 모의 시트를 확인하세요.</p>' +
+      '<p><b>시트용 복사</b>로 5칸이나 3칸을 복사한 뒤 <b>입력 시트 열기</b>에서 <b>붙여넣기</b>를 눌러 보세요.</p>' +
       '<p class="note">새로고침하면 선반과 기록이 초기화돼요.</p><button class="primary">카메라 켜기</button></div>')
     root.querySelector('button').onclick = () => { close(); start() }
   }
@@ -110,7 +110,7 @@
     root.querySelector('.flat').onclick = close
     root.querySelector('.danger').onclick = () => {
       if (all) DemoShelves.reset()
-      else current().records = []
+      else Object.assign(current(), {records:[], pendingPaste:null, sheetRow:null})
       close()
       resetView()
       notify(all ? '체험판을 초기화했어요.' : '선반 집계를 비웠어요.')
