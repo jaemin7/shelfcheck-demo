@@ -269,6 +269,8 @@ public final class NativeScanner {
     private TextRecognizer recognizer;
     private BarcodeScanner verifier;
     private boolean verifyEnabled = true;
+    private WideLabelReader wideReader;
+    private final WideLabelReader.FollowUp wideFollowUp = new WideLabelReader.FollowUp();
     private byte[] nv21, tilted;
     private static final int TILT = 27;
     private static final double COS = Math.cos(Math.toRadians(TILT));
@@ -308,6 +310,39 @@ public final class NativeScanner {
         return check;
     }
 
+    // Old W stickers use a very wide typeface, which ML Kit sometimes skips.
+    // Only the barcode's location goes into the second print reader.
+    private static Point[] wideCorners(Task<List<Barcode>> task, String check) {
+        if (task == null || check == null || check.charAt(0) != 'W' || task.getResult().size() != 1) return null;
+        Barcode item = task.getResult().get(0);
+        if (item.getFormat() != Barcode.FORMAT_CODE_39) return null;
+        Point[] p = item.getCornerPoints();
+        return p != null && p.length == 4 ? p : null;
+    }
+
+    // Keep the current angle for just one more frame after a new W label
+    // misses. A second miss resumes the normal camera rotation search.
+    private boolean readWide(Point[] p, String check, byte[] pixels, int width, int height,
+                             int rotation, RectF area, long start, JSONArray codes) {
+        int i = distance(p[0], p[1]) >= distance(p[1], p[2]) ? 0 : 1;
+        Point a = p[i], b = p[i + 1], c = p[i + 2], d = p[(i + 3) % 4];
+        double x1 = (a.x + d.x) * .5, y1 = (a.y + d.y) * .5;
+        double x2 = (b.x + c.x) * .5, y2 = (b.y + c.y) * .5;
+        double span = Math.hypot(x2 - x1, y2 - y1);
+        if (span < 160) {
+            wideFollowUp.reset();
+            return false;
+        }
+        boolean repeat = wideFollowUp.next(area, TURNS[turn], start, check,
+                (x1 + x2) * .5, (y1 + y2) * .5, span);
+        if (wideReader == null) wideReader = new WideLabelReader();
+        String printed = wideReader.read(pixels, width, height, rotation, x1, y1, x2, y2, repeat);
+        if (printed == null) return !repeat;
+        if (check.equals(printed)) codes.put(printed);
+        else wideFollowUp.reset();
+        return false;
+    }
+
     private void analyze(ImageAnalysis stream, ImageProxy frame) {
         RectF area = visible;
         long start = SystemClock.elapsedRealtime();
@@ -324,7 +359,8 @@ public final class NativeScanner {
             if (deskew) rotateLuma(w, h, correction);
             int angle = deskew ? rotation : (rotation + correction) % 360;
             int iw = deskew ? tiltedWidth : w, ih = deskew ? tiltedHeight : h;
-            InputImage input = InputImage.fromByteArray(deskew ? tilted : nv21, iw, ih, angle, InputImage.IMAGE_FORMAT_NV21);
+            byte[] pixels = deskew ? tilted : nv21;
+            InputImage input = InputImage.fromByteArray(pixels, iw, ih, angle, InputImage.IMAGE_FORMAT_NV21);
             // Wait on the analyzer's dedicated worker, never the UI thread.
             // Keeping the proxy until completion lets CameraX discard old frames.
             Task<Text> reading = recognizer.process(input);
@@ -333,10 +369,18 @@ public final class NativeScanner {
             Text text = Tasks.await(reading);
             if (area != visible) return;
             JSONArray codes = codes(text, w, h, angle, deskew);
-            String check = codes.length() == 1 ? checkedCode(verification) : null;
+            String bar = checkedCode(verification);
+            Point[] wide = codes.length() == 0 ? wideCorners(verification, bar) : null;
+            boolean keepAngle = false;
+            if (wide != null) {
+                keepAngle = readWide(wide, bar, pixels, iw, ih, angle, area, start, codes);
+            } else {
+                wideFollowUp.reset();
+            }
+            String check = codes.length() == 1 ? bar : null;
             // Keep a successful angle for the next consensus frame. After a
             // brief loss at that angle, retry it once after checking upright.
-            if (codes.length() == 0 || (check != null && !check.equals(codes.optString(0)))) {
+            if (!keepAngle && (codes.length() == 0 || (check != null && !check.equals(codes.optString(0))))) {
                 turn = matched && correction != 0 ? turn - 1 : (turn + 1) % TURNS.length;
             } else if (correction == 0) {
                 turn = 0;
@@ -510,6 +554,8 @@ public final class NativeScanner {
             turn = 0;
             matched = false;
             nv21 = tilted = null;
+            wideReader = null;
+            wideFollowUp.reset();
             Arrays.fill(nearest, null);
             if (recognizer != null) recognizer.close();
             if (verifier != null) verifier.close();

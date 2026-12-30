@@ -21,7 +21,7 @@ def stage = tasks.register("stageWeb", Sync) {
     into layout.buildDirectory.dir('webBundle')
 }
 def sources = tasks.register("stageJava", Sync) {
-    from files("MainActivity.java", "NativeScanner.java")
+    from files("MainActivity.java", "NativeScanner.java", "WideLabelReader.java")
     into layout.buildDirectory.dir("scannerSource")
 }
 
@@ -34,8 +34,8 @@ android {
         applicationId 'kr.shelfcheck.example'
         minSdk 26
         targetSdk 35
-        versionCode 7
-        versionName '2.3'
+        versionCode 8
+        versionName '2.4'
     }
     compileOptions {
         sourceCompatibility JavaVersion.VERSION_17
