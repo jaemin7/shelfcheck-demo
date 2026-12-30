@@ -84,7 +84,6 @@ function App({ secret }) {
         setOffline('저장 확인 필요')
         return
       }
-      // Only the installed app can consume its one-time release notice.
       // Wait for a verified library and a saved invitation before opening it.
       if ((shared || openAndroidSheet) && shouldShowRelease()) setModal(current => current || 'release')
       if (!await stored) {
@@ -153,7 +152,7 @@ function App({ secret }) {
     close()
   }
   function close() {
-    if (modal === 'release') markReleaseSeen()
+    if (modal === 'release' && !openAndroidSheet) markReleaseSeen()
     setModal('')
     setDetail(null)
     setDeleteTarget(null)

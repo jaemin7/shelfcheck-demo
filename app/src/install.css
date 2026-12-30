@@ -25,6 +25,9 @@ dialog:has(.release-notes) { width:min(420px,91%) }
 .release-notes strong { display:block; font-size:17px; color:#18342a; margin-bottom:3px; font-weight:710 }
 .scan-tip { margin-top:20px; border-radius:12px; background:#f3f6f5; color:#435b51; padding:13px 15px; line-height:1.55; font-size:14px }
 .scan-tip b { color:var(--green); margin-right:4px }
+.release-opt-out { display:flex; align-items:center; gap:9px; min-height:44px; margin-top:5px; font-size:15px; font-weight:550; color:#435b51; cursor:pointer; touch-action:manipulation }
+.release-opt-out input { width:19px; height:19px; accent-color:var(--green); cursor:pointer }
+.release-opt-out + .primary { margin-top:5px }
 @media (max-height:730px) {
   .release-notes ul { gap:12px }
   .release-notes .scan-tip { margin-top:14px; padding:10px 12px }
