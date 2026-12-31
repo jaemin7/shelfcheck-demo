@@ -2,6 +2,7 @@ import { locateSticker } from './sticker.js'
 import { locateText } from './textLocator.js'
 import { prepareZXingModule, readBarcodes } from 'zxing-wasm/reader'
 import { validCode } from './domain.js'
+import { canonicalLabel } from './iosLength.js'
 import { readLabel39 } from './code39.js'
 
 // Apply mild edge enhancement only to the resampled fallback. Leave the full
@@ -57,8 +58,9 @@ export async function analyzeFrame(frame, verify = false, fallback = verify ? re
     const matches = await readBarcodes(bar, {
       formats: ['Code39', 'Code128', 'Code93'], minLineCount: 2, tryRotate: false,
     }).catch(() => [])
-    if (matches.some(m => m.isValid && !validCode(m.text))) otherBarcode = true
-    const unique = new Set(matches.filter(m => m.isValid && validCode(m.text)).map(m => m.text))
+    const values = matches.filter(m => m.isValid).map(m => canonicalLabel(m.text))
+    if (values.some(value => !validCode(value))) otherBarcode = true
+    const unique = new Set(values.filter(validCode))
     if (unique.size > 1) return { ambiguous: true, lines: [] }
     if (unique.size === 1) {
       check = [...unique][0]
@@ -69,7 +71,7 @@ export async function analyzeFrame(frame, verify = false, fallback = verify ? re
   // barcode. A disagreement across scales or bands cannot be corroboration.
   if (!check && !otherBarcode && fallback) {
     for (const {bar, sticker} of crops) {
-      const candidate = fallback(bar)
+      const candidate = canonicalLabel(fallback(bar))
       if (candidate === null || (check && candidate && candidate !== check)) {
         return { ambiguous: true, lines: [] }
       }

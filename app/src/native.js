@@ -7,6 +7,12 @@ export const openAndroidSheet = android && typeof android.postMessage === 'funct
   ? () => android.postMessage(JSON.stringify({ action: 'openSheet' }))
   : null
 
+// Older Android builds and builds without a registration sheet have no shortcut.
+export const openRegistrationSheet = openAndroidSheet && typeof android.hasRegistrationSheet === 'function'
+  && android.hasRegistrationSheet()
+  ? () => android.postMessage(JSON.stringify({ action: 'openRegistrationSheet' }))
+  : null
+
 export function sendCamera(action, session, payload = {}) {
   const message = { action, session, ...payload }
   if (ios) ios.postMessage(message)

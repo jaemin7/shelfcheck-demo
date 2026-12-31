@@ -53,7 +53,6 @@ import java.util.concurrent.Executor;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.TimeUnit;
-import java.util.regex.Pattern;
 
 /** Rear-camera preview behind the WebView. Only whole registration numbers cross the bridge. */
 public final class NativeScanner {
@@ -85,15 +84,16 @@ public final class NativeScanner {
     }
 
     private void emit(String type, String key, Object value) {
-        emit(type, key, value, null);
+        emit(type, key, value, null, false);
     }
 
-    private void emit(String type, String key, Object value, String check) {
+    private void emit(String type, String key, Object value, String check, boolean lengthWarning) {
         if (destroyed || activity.isDestroyed()) return;
         try {
             JSONObject event = new JSONObject().put("session", session).put("type", type);
             if (key != null) event.put(key, value);
             if (check != null) event.put("check", check);
+            if (lengthWarning) event.put("lengthWarning", true);
             web.evaluateJavascript("window.shelfScanEvent?.(" + event + ")", null);
         } catch (JSONException invalid) {
             throw new IllegalArgumentException(invalid);
@@ -270,6 +270,7 @@ public final class NativeScanner {
     private BarcodeScanner verifier;
     private boolean verifyEnabled = true;
     private WideLabelReader wideReader;
+    private final LengthWarning lengthWarning = new LengthWarning();
     private final WideLabelReader.FollowUp wideFollowUp = new WideLabelReader.FollowUp();
     private byte[] nv21, tilted;
     private static final int TILT = 27;
@@ -281,7 +282,6 @@ public final class NativeScanner {
     private int tiltedWidth, tiltedHeight, stepX, stepY;
     private final String[] nearest = new String[3];
     private final double[] distances = new double[3];
-    private static final Pattern CODE = Pattern.compile("[EWMN] ?[0-9]{6}");
 
     // An independent reading can veto a misread of the printed number. It can
     // never add a book by itself. ISBNs and other product codes are ignored.
@@ -302,8 +302,8 @@ public final class NativeScanner {
         if (task == null || !task.isSuccessful()) return null;
         String check = null;
         for (Barcode item : task.getResult()) {
-            String raw = item.getRawValue();
-            if (raw == null || raw.length() != 7 || !CODE.matcher(raw).matches()) continue;
+            String raw = LabelCode.barcode(item.getRawValue());
+            if (raw == null) continue;
             if (check != null && !check.equals(raw)) return null;
             check = raw;
         }
@@ -387,12 +387,15 @@ public final class NativeScanner {
             }
             matched = codes.length() != 0;
             boolean sawText = !text.getTextBlocks().isEmpty();
+            String sample = codes.length() == 0 && bar == null
+                    ? wrongLength(text, w, h, angle, deskew, verification) : LengthWarning.BLOCKED;
+            boolean warn = lengthWarning.observe(area, start, sample);
             ui.execute(() -> {
                 long now = SystemClock.elapsedRealtime();
                 if (area != visible || stream != analysis || now - start > 1200) return;
                 if (codes.length() > 0) lastFocus = now;
                 else if (sawText && now - lastFocus > 4000) focus();
-                emit("frame", "codes", codes, check);
+                emit("frame", "codes", codes, check, warn);
             });
         } catch (Exception failure) {
             ui.execute(() -> {
@@ -489,9 +492,8 @@ public final class NativeScanner {
         Arrays.fill(distances, Double.POSITIVE_INFINITY);
         for (Text.TextBlock block : text.getTextBlocks()) {
             for (Text.Line line : block.getLines()) {
-                String value = line.getText();
-                if (value.length() < 7 || value.length() > 8 || line.getConfidence() < .76f
-                        || !CODE.matcher(value).matches()) continue;
+                String value = LabelCode.printed(line.getText());
+                if (value == null || !(line.getConfidence() >= .76f)) continue;
                 Rect box = line.getBoundingBox();
                 Point[] corners = line.getCornerPoints();
                 if (box == null || box.left <= 2 || box.top <= 2 || box.right >= w - 2 || box.bottom >= h - 2
@@ -530,6 +532,51 @@ public final class NativeScanner {
         return result;
     }
 
+    // Only inspect the existing OCR result after both ordinary and wide reads miss.
+    // A clipped edge or conflicting number must not be treated as a short label.
+    private String wrongLength(Text text, int sourceW, int sourceH, int angle, boolean deskew,
+                               Task<List<Barcode>> verification) {
+        if (verification != null && verification.isSuccessful()) {
+            for (Barcode item : verification.getResult()) {
+                String raw = item.getRawValue();
+                if (LabelCode.printed(raw) != null) return LengthWarning.BLOCKED;
+            }
+        }
+        int width = deskew ? tiltedWidth : sourceW, height = deskew ? tiltedHeight : sourceH;
+        int w = angle % 180 == 0 ? width : height, h = angle % 180 == 0 ? height : width;
+        String sample = null;
+        for (Text.TextBlock block : text.getTextBlocks()) {
+            for (Text.Line line : block.getLines()) {
+                String value = line.getText();
+                if (LabelCode.printed(value) != null) return LengthWarning.BLOCKED;
+                if (!LengthWarning.matches(value)) continue;
+                value = LabelCode.prefix(value);
+                Rect box = line.getBoundingBox();
+                Point[] points = line.getCornerPoints();
+                if (!(line.getConfidence() >= .90f) || box == null || points == null || points.length != 4)
+                    return LengthWarning.BLOCKED;
+                double a = distance(points[0], points[1]), b = distance(points[0], points[3]);
+                double thickness = Math.min(a, b), length = Math.max(a, b);
+                int margin = (int) Math.ceil(thickness);
+                if (thickness < 12 || length < 54 || length < 2.2 * thickness || length > 14 * thickness
+                        || box.left <= margin || box.top <= margin || box.right >= w - margin || box.bottom >= h - margin
+                        || (deskew && !insideSource(points, w, h, angle, sourceW - 2 * margin, sourceH - 2 * margin)))
+                    return LengthWarning.BLOCKED;
+                if (value.indexOf(' ') >= 0) {
+                    List<Text.Element> parts = line.getElements();
+                    if (parts.size() != 2) return LengthWarning.BLOCKED;
+                    Point[] prefix = parts.get(0).getCornerPoints(), digits = parts.get(1).getCornerPoints();
+                    if (prefix == null || digits == null || prefix.length < 2 || digits.length < 1
+                            || distance(prefix[1], digits[0]) > thickness) return LengthWarning.BLOCKED;
+                    value = value.replace(" ", "");
+                }
+                if (sample != null && !sample.equals(value)) return LengthWarning.BLOCKED;
+                sample = value;
+            }
+        }
+        return sample;
+    }
+
     private static double distance(Point p, Point q) {
         return Math.hypot(p.x - q.x, p.y - q.y);
     }
@@ -555,6 +602,7 @@ public final class NativeScanner {
             matched = false;
             nv21 = tilted = null;
             wideReader = null;
+            lengthWarning.reset();
             wideFollowUp.reset();
             Arrays.fill(nearest, null);
             if (recognizer != null) recognizer.close();

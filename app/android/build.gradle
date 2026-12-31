@@ -11,6 +11,19 @@ if (sheetId && !(sheetId ==~ /[A-Za-z0-9_-]+/)) {
     throw new GradleException('SHELFCHECK_DEMO_SHEET_ID must be a spreadsheet ID, not a URL.')
 }
 
+// Keep the registration destination out of version control and the web bundle.
+// The optional tab is useful for a workbook that contains several shelf groups.
+def registerId = providers.environmentVariable('SHELFCHECK_DEMO_REGISTER_SHEET_ID').getOrElse('').trim()
+def registerGid = providers.environmentVariable('SHELFCHECK_DEMO_REGISTER_GID').getOrElse('').trim()
+if (registerId && !(registerId ==~ /[A-Za-z0-9_-]{1,128}/)) {
+    throw new GradleException('Invalid SHELFCHECK_DEMO_REGISTER_SHEET_ID')
+}
+if (registerGid && (!(registerGid ==~ /[0-9]{1,10}/) || registerGid.toLong() > Integer.MAX_VALUE)) {
+    throw new GradleException('Invalid SHELFCHECK_DEMO_REGISTER_GID')
+}
+def registerUrl = registerId ? "https://docs.google.com/spreadsheets/d/$registerId/edit" : ''
+if (registerId && registerGid) registerUrl += "?gid=$registerGid#gid=$registerGid"
+
 def stage = tasks.register("stageWeb", Sync) {
     inputs.property('keepGzipAsBin', true)
     from('../dist') {
@@ -21,7 +34,7 @@ def stage = tasks.register("stageWeb", Sync) {
     into layout.buildDirectory.dir('webBundle')
 }
 def sources = tasks.register("stageJava", Sync) {
-    from files("MainActivity.java", "NativeScanner.java", "WideLabelReader.java")
+    from files("MainActivity.java", "NativeScanner.java", "WideLabelReader.java", "LabelCode.java", "LengthWarning.java")
     into layout.buildDirectory.dir("scannerSource")
 }
 
@@ -30,12 +43,13 @@ android {
     compileSdk 36
     buildFeatures { buildConfig true }
     defaultConfig {
+        buildConfigField 'String', 'REGISTRATION_SHEET_URL', '"' + registerUrl + '"'
         buildConfigField 'String', 'SHEET_ID', '"' + sheetId + '"'
         applicationId 'kr.shelfcheck.example'
         minSdk 26
         targetSdk 35
-        versionCode 8
-        versionName '2.4'
+        versionCode 9
+        versionName '2.5'
     }
     compileOptions {
         sourceCompatibility JavaVersion.VERSION_17

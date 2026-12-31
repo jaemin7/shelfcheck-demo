@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { Barcode, ScanText, Zap, Copy, Share, Smartphone, X, PlusSquare, WifiOff, FileSpreadsheet } from 'lucide-react'
+import { Copy, Menu, ScanLine, Share, Smartphone, X, PlusSquare, WifiOff } from 'lucide-react'
 import { keyFromLink } from './share.js'
 import { openAndroidSheet } from './native.js'
 import { version } from '../package.json'
@@ -62,12 +62,12 @@ export function InstallGuide({ dismiss }) {
   </section>
 }
 
-const releaseNumber = openAndroidSheet ? version.replace(/\.0$/, '') : '4'
+const releaseNumber = openAndroidSheet ? version.replace(/\.0$/, '') : '4.1'
 export const releaseVersion = (openAndroidSheet ? '안드 v' : '아이폰 v') + releaseNumber
-const noticeKey = 'shelfcheck.release.v' + releaseNumber
+const noticeKey = 'shelfcheck.example.release.v' + releaseNumber
 // A previous Android build wrote 'seen' without asking. Only an explicit
 // opt-out for this version can suppress its notice.
-const hideKey = 'shelfcheck.release.android.hidden.v' + releaseNumber
+const hideKey = 'shelfcheck.example.release.android.hidden.v' + releaseNumber
 
 export function shouldShowRelease() {
   if (!isStandalone && !openAndroidSheet) return false
@@ -105,22 +105,10 @@ export function ReleaseNotes({ close }) {
   }, [])
   return <div className="release-notes">
     <ul>
-      {openAndroidSheet ? <>
-      <li><span><Barcode/></span><div><strong>구형 바코드 인식 개선</strong>
-        기존에 인식하기 어려웠던 구형 라벨도 인식할 수 있어요.</div></li>
-      <li><span><Zap/></span><div><strong>인식 속도 및 정확도 개선</strong>
-        라벨의 기울기를 보정하고 등록번호를 더 빠르고 정확하게 읽어요.</div></li>
-      </> : <>
-      <li><span><FileSpreadsheet/></span><div><strong>입력 시트 열기</strong>
-        ‘선반 집계’에서 구글 시트를 바로 열어 직접 입력하거나 복사한 결과를 붙여넣을 수 있어요.</div></li>
-      <li><span><Copy/></span><div><strong>시트 복사 서식 수정</strong>
-        붙여넣기 글꼴을 바로잡았어요.</div></li>
-      <li><span><Zap/></span><div><strong>더 빠른 연속 스캔</strong>
-        선명한 장면을 골라 읽어요.</div></li>
-      <li><span><Barcode/></span><div><strong>바코드 인식 개선</strong>
-        바코드와 등록번호를 대조해요.</div></li>
-      <li><span><ScanText/></span><div><strong>숫자 5와 6 구분 강화</strong>
-        숫자 모양을 다시 확인해요.</div></li></>}
+      <li><span><Menu/></span><div><strong>선반 등록 추가</strong>
+        오른쪽 위 메뉴에서 ‘선반 등록’을 선택하세요. 책을 꽂는 순서대로 스캔하면 등록번호를 한 열로 복사할 수 있어요.</div></li>
+      {openAndroidSheet && <li><span><ScanLine/></span><div><strong>등록번호 인식 개선</strong>
+        소문자 e와 w도 대문자 E와 W로 인식해요.</div></li>}
     </ul>
     {openAndroidSheet
       ? <div className="scan-tip"><b>스캔 요령</b> 바코드와 바로 아래 등록번호가 한 화면에 들어오도록 비춰 주세요.</div>

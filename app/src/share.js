@@ -1,4 +1,4 @@
-export const shared = import.meta.env.MODE === 'share'
+export const shared = import.meta.env?.MODE === 'share'
 const storageKey = 'shelfcheck.example.access.v1'
 
 export function keyFromLink(value) {

@@ -1,6 +1,7 @@
 import { digitAt, projectedDigit } from './digitShape.js'
 import Tesseract from 'tesseract.js'
 import { validCode } from './domain.js'
+import { canonicalLabel, wrongLength } from './iosLength.js'
 
 const { createWorker, OEM, PSM } = Tesseract
 let ready
@@ -34,7 +35,7 @@ export async function createOcrWorker(paths) {
   })
   await worker.setParameters({
     tessedit_pageseg_mode: PSM.SINGLE_LINE,
-    tessedit_char_whitelist: 'EWMN0123456789',
+    tessedit_char_whitelist: 'EWMNew0123456789',
     // Every PGM has dark print on a white border. Do not run a second
     // recognition on inverted noise during a book change.
     tessedit_do_invert: '0',
@@ -109,6 +110,20 @@ function wellSeparated(cells) {
     p.right-p.left <= pitch*(i ? 1.23 : 1.65) && (!i || p.left > cells[i-1].right-pitch*.08))
 }
 
+// Six components may also mean a valid label with two touching digits.
+// Only treat them as a short row when the five digit cells have uniform
+// spacing, widths below one pitch and no pronounced change in height.
+function regularWrongLength(parts) {
+  if (parts.length !== 6 && parts.length !== 8) return false
+  const pitch = (parts.at(-1).x - parts[1].x) / (parts.length - 2)
+  return parts.every((p, i) => {
+    if (i === 0) return p.right-p.left < pitch*1.52
+    const gap = (p.x - parts[i-1].x) / pitch
+    return gap > .77 && gap < (i === 1 ? 1.38 : 1.23) &&
+      p.right-p.left < pitch && Math.abs(p.height-parts[1].height) < parts[1].height*.2
+  })
+}
+
 function locate({ width: w, height: h, data, aspect }, edge) {
   const gray = new Uint8Array(w * h)
   let darkest = 255
@@ -145,13 +160,18 @@ function locate({ width: w, height: h, data, aspect }, edge) {
       break
     }
   }
-  if (parts.length < 3 || parts.length > (oblique ? 9 : 7)) return null
+  if (parts.length < 3 || parts.length > (oblique ? 9 : 8)) return null
   const first = parts[0], last = parts[parts.length - 1]
-  const slope = (last.y - first.y) / (last.x - first.x)
+  // A lowercase prefix has a lower centre than the digits. Use the digit
+  // baseline for this case so the first digit isn't clipped or sheared.
+  const lower = parts.length >= 6 && first.height < .9 * last.height &&
+    first.height > .61 * last.height && parts.slice(1).every(p => Math.abs(p.height-last.height) < last.height*.12)
+  const start = lower ? parts[1] : first
+  const slope = (last.y - start.y) / (last.x - start.x)
   const height = parts.reduce((acc, p) => acc + p.height, 0) / parts.length
   const width = last.right - first.left
   if (width < w * .25 || width / height < 3 || width / height > 12 || Math.abs(slope) > .27) return null
-  const cx = first.left + width / 2, cy = first.y + slope * (cx - first.x)
+  const cx = first.left + width / 2, cy = start.y + slope * (cx - start.x)
   const sample = (x, y, tilt) => {
     const col = Math.round(cx + x + tilt * y), row = Math.round(cy + y + slope * x)
     return col >= 0 && col < w && row >= 0 && row < h ? gray[row * w + col] : 255
@@ -188,7 +208,7 @@ function locate({ width: w, height: h, data, aspect }, edge) {
     }
     return parts
   }
-  return { width, height, sample, shear, threshold, darkest, parts, cx, cy, slope, oblique, joinedInk,
+  return { width, height, sample, shear, threshold, darkest, parts, cx, cy, slope, oblique, joinedInk, lower,
     get cells() { return cells ||= separate() }, readings:[] }
 }
 
@@ -370,7 +390,7 @@ function remainingImage(line, code) {
 // conflicting digit and an independent read of the remaining text.
 // If that fails do not manufacture a number by swapping 5s and 6s.
 async function verifyAmbiguousDigits(line, first, retry, worker) {
-  let a=first.text.trim(), b=retry.text.trim()
+  let a=canonicalLabel(first.text.trim()), b=canonicalLabel(retry.text.trim())
   if (!validCode(a)) [a,b]=[b,a]
   if (!validCode(a) || !/[56]/.test(a) || line.cells.length!==7) return null
   const rest=a.replace(/[56]/g,'')
@@ -398,12 +418,16 @@ async function verifyAmbiguousDigits(line, first, retry, worker) {
   }
   if (!plausible(resolved,line)) return null
   const {data}=await worker.recognize(remainingImage(line,a))
-  return data.text.trim()===rest && data.confidence>=(partial ? 70 : 60) ? resolved : null
+  return canonicalLabel(data.text.trim())===rest && data.confidence>=(partial ? 70 : 60) ? resolved : null
 }
 
-export async function readPrintedCode(imageData, reader, check = '', stale) {
+export async function readPrintedCode(imageData, reader, check = '', stale, observeLength) {
   const line = locate(imageData)
   if (!line) return null
+  check = canonicalLabel(check)
+  const warningOnly = imageData.warningOnly || (line.parts.length === 8 && !line.oblique) ||
+    regularWrongLength(line.parts)
+  if (warningOnly && (!observeLength || check)) return null
   const worker = reader || await warmOcr()
   // Keep condensed labels and small reconstructed strokes closer to their
   // original proportions. Large, clear print retains the wider sampling.
@@ -414,21 +438,32 @@ export async function readPrintedCode(imageData, reader, check = '', stale) {
     : imageData.enhanced ? lineImage(line, 248, 44)
     : compact ? lineImage(line, 244, 42) : lineImage(line, 282, 44)
   const { data } = await worker.recognize(first)
-  const code = data.text.trim()
-  if (corroborated(code, line, check)) return check
+  const code = canonicalLabel(data.text.trim())
+  if (!warningOnly && corroborated(code, line, check)) return check
   // Motion, background text and upside-down rows often yield only
   // fragments. Spend the next recognition on another crop or fresh frame.
   if (code.replace(/\D/g,'').length < 3) return null
   const touching = line.parts.length < 7 && /[56]/.test(code)
-  if (!check && !touching && !line.joinedInk && data.confidence >= 75 && plausible(code, line)) return code
+  if (!warningOnly && !check && !touching && !line.joinedInk && data.confidence >= 75 && plausible(code, line)) return code
+  if (!check && observeLength && wrongLength(code) && code.length === line.parts.length && data.confidence >= 75) {
+    observeLength(code)
+    return null
+  }
   if (stale?.()) return check && validCode(code) ? code : null
   // Try a narrower aspect ratio for condensed print. Never resolve conflicting
   // results by picking whichever registration number happens to exist in the DB.
   const retryImage = soft ? lineImage(line, 218, 36, 0, true)
     : line.oblique ? lineImage(line, 242, 42, .67)
-    : compact || imageData.enhanced ? lineImage(line, 188, 36) : lineImage(line, 154, 32)
+    : compact || imageData.enhanced || line.lower ? lineImage(line, 188, 36) : lineImage(line, 154, 32)
   const { data: retry } = await worker.recognize(retryImage)
-  const other = retry.text.trim()
+  const other = canonicalLabel(retry.text.trim())
+  if (!check && observeLength && wrongLength(other) && other.length === line.parts.length &&
+      ((code === other && Math.max(data.confidence,retry.confidence) >= 60) ||
+      (retry.confidence >= 75 && !validCode(code) && !wrongLength(code)))) {
+    observeLength(other)
+    return null
+  }
+  if (warningOnly) return null
   if (corroborated(other, line, check)) return check
   // Preserve the disagreement for the tracker, which blocks this reading.
   if (check) return validCode(code) ? code : validCode(other) ? other : null

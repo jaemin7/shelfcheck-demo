@@ -3,6 +3,7 @@ import { Camera, CameraOff, LoaderCircle, Pause, Zap, ZapOff, Volume2, VolumeX }
 import { decode, warmup } from './decoder.js'
 import { hasNativeCamera, connectPreview, sendCamera } from './native.js'
 import { readPrintedCode, warmOcr } from './ocr.js'
+import { createLengthWarningTracker } from './iosLength.js'
 import { trackBooks, kinds } from './domain.js'
 import { capture, applyZoom, focus, focusOnNumber } from './camera.js'
 import { scanBudget, scanDelay } from './scanTiming.js'
@@ -10,6 +11,9 @@ import { isAppleWeb } from './work.js'
 import { frameSampler } from './frameChoice.js'
 import book from './book.svg'
 
+// WebView callbacks are global. Never reuse an ID when switching work screens.
+let nativeSession = 0
+export const lengthMessage = '등록번호를 확인해 주세요. 영문 1자 뒤에 숫자 6자리가 있어야 해요.'
 const wait = ms => new Promise(resolve => setTimeout(resolve, ms))
 
 function mediaProblem(error) {
@@ -19,8 +23,10 @@ function mediaProblem(error) {
   return error.message || '카메라를 열 수 없습니다. 직접 입력을 이용해 주세요.'
 }
 
-export default function Scanner({ books, paused, onRead, result }) {
+export default function Scanner({ books, paused, onRead, result, registrationResult }) {
   const video = useRef(null)
+  // React clears the video ref before effect cleanup when switching tasks.
+  const cameraStream = useRef(null)
   const surface = useRef(null)
   const disconnect = useRef(null)
   const tracker = useRef(trackBooks())
@@ -30,6 +36,8 @@ export default function Scanner({ books, paused, onRead, result }) {
   const [state, setState] = useState('off')
   const [problem, setProblem] = useState('')
   const [hint, setHint] = useState('')
+  const [lengthWarning, setLengthWarning] = useState(false)
+  const warningTimer = useRef()
   const [inFrame, setInFrame] = useState('')
   // Losing the printed number re-arms the tracker without dismissing the last decision.
   const confirmed = result?.book
@@ -42,11 +50,28 @@ export default function Scanner({ books, paused, onRead, result }) {
   current.current = { paused: paused || adjusting, onRead, sound, books }
   const epoch = useRef(0)
 
+  function clearWarning() {
+    clearTimeout(warningTimer.current)
+    warningTimer.current = undefined
+    setLengthWarning(false)
+  }
+
+  function showLengthWarning() {
+    clearTimeout(warningTimer.current)
+    setLengthWarning(true)
+    warningTimer.current = setTimeout(clearWarning, 2200)
+  }
+
   function stop(message = '') {
+    clearWarning()
     epoch.current++
     disconnect.current?.()
     disconnect.current = null
-    video.current?.srcObject?.getTracks().forEach(t => t.stop())
+    cameraStream.current?.getTracks().forEach(track => {
+      track.onended = null
+      track.stop()
+    })
+    cameraStream.current = null
     if (video.current) video.current.srcObject = null
     setState('off')
     setProblem(message)
@@ -110,7 +135,8 @@ export default function Scanner({ books, paused, onRead, result }) {
   }
 
   function startNative() {
-    const session = ++epoch.current
+    const session = ++nativeSession
+    epoch.current = session
     setProblem('')
     setState('opening')
     const timeout = setTimeout(() => {
@@ -124,6 +150,10 @@ export default function Scanner({ books, paused, onRead, result }) {
           setLight(event.torch ? false : null)
           setState('live')
         } else if (event.type === 'frame' && Array.isArray(event.codes)) {
+          // A warning has no code. It must never become a candidate or trigger feedback.
+          if (!current.current.paused && event.lengthWarning === true && !event.codes.length) {
+            showLengthWarning()
+          } else if (warningTimer.current && event.codes.length) clearWarning()
           accept(event.codes, false, event.check)
         } else if (event.type === 'error') {
           stop(event.message || '인식기를 다시 켜 주세요.')
@@ -153,10 +183,11 @@ export default function Scanner({ books, paused, onRead, result }) {
         video: { facingMode: { ideal: 'environment' }, width: { ideal: 1920 }, height: { ideal: 1080 } },
         audio: false,
       })
-      if (epoch.current !== token) {
+      if (epoch.current !== token || !video.current) {
         stream.getTracks().forEach(t => t.stop())
         return
       }
+      cameraStream.current = stream
       const track = stream.getVideoTracks()[0]
       track.onended = () => { if (epoch.current === token) stop('카메라 연결이 끊겼습니다.') }
       const caps = track.getCapabilities?.()
@@ -172,6 +203,7 @@ export default function Scanner({ books, paused, onRead, result }) {
 
   useEffect(() => {
     setInFrame('')
+    if (paused || !running) clearWarning()
     if (hasNativeCamera) {
       if (running) sendCamera(paused ? 'pause' : 'resume', epoch.current)
       return
@@ -191,6 +223,7 @@ export default function Scanner({ books, paused, onRead, result }) {
       let unreadSince = 0
       let lastRefocus = 0
       const budget = scanBudget()
+      const lengthTracker = createLengthWarningTracker()
       let seeking = true, hadRegion = false
       // One decode at a time. When seeking, compare at most two exposures.
       while (!ended()) {
@@ -212,7 +245,7 @@ export default function Scanner({ books, paused, onRead, result }) {
         const stale = () => ended() || performance.now() >= deadline
         let printed = null
         for (const line of lines) {
-          const read = await readPrintedCode(line.image, undefined, check, stale)
+          const read = await readPrintedCode(line.image, undefined, check, stale, lengthTracker.observe)
           if (ended()) return
           if (read) {
             printed = read
@@ -221,6 +254,8 @@ export default function Scanner({ books, paused, onRead, result }) {
           // Avoid spending a long time on an old frame when a book moves.
           if (stale()) break
         }
+        if (lengthTracker.finish(printed, check, ambiguous, performance.now())) showLengthWarning()
+        else if (warningTimer.current && (printed || check || ambiguous)) clearWarning()
         const outcome = accept(printed ? [printed] : [], !!corners, check, ambiguous)
         hadRegion = !!corners
         seeking = !outcome?.shown && !outcome?.conflict && !outcome?.checking
@@ -285,8 +320,12 @@ export default function Scanner({ books, paused, onRead, result }) {
     </div>
     {running ? <>
       <div className="target brackets" aria-hidden="true"><i/><i/><i/><i/></div>
-      {confirmed && hint && !paused && !inFrame && <span className="reading-note">{hint}</span>}
-      {confirmed ? <div className={'live-hint live-result ' + confirmed.kind}>
+      {(confirmed || registrationResult) && hint && !lengthWarning && !paused && !inFrame && <span className="reading-note">{hint}</span>}
+      {lengthWarning && !paused ? <div role="alert" className="live-hint length-warning">{lengthMessage}</div>
+        : registrationResult ? <div className="live-hint live-result">
+        <span>{registrationResult.duplicate ? '이미 등록됨' : '등록됨'}</span>
+        <span className="code">{registrationResult.code}</span>
+      </div> : confirmed ? <div className={'live-hint live-result ' + confirmed.kind}>
         <span>{kinds[confirmed.kind]}</span>
         <span className="code">{confirmed.code}</span>
         {inFrame !== confirmed.code ? <small>최근 판정</small> : result.duplicate && <small>이미 집계됨</small>}

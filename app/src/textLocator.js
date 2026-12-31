@@ -107,7 +107,7 @@ function fitLine(a, b, parts, points, w, h, pitch) {
     if (Math.abs(v) > .323) continue
     const u = (x * cos + y * sin) / pitch
     if (u < -1.45 || u > 7.45) continue
-    if (u < -.47 || u > 6.47 || list.length >= 7) return null
+    if (u < -.47 || u > 6.47 || list.length >= 8) return null
     list.push({ part, u, v })
   }
   // Allow one pair of adjacent digits joined by motion blur.
@@ -145,8 +145,11 @@ function fitLine(a, b, parts, points, w, h, pitch) {
   const startMass = a.n + (split && startGap < endGap ? list[1].part.n : 0)
   const endMass = b.n + (split && endGap < startGap ? list[list.length - 2].part.n : 0)
   const direction = startMass > endMass ? 1 : -1
-  score += Math.hypot(cx / w - .5, cy / h - .5) * 4 + (1 - minH / maxH) * 3 + (7 - list.length) * .8
-  return { score, cx, cy, width, height, cos: cos * direction, sin: sin * direction }
+  // Eight glyphs can be an overlong print. Keep these behind ordinary
+  // candidates and never let a truncated OCR result from this crop count.
+  const warningOnly = list.length === 8
+  score += Math.hypot(cx / w - .5, cy / h - .5) * 4 + (1 - minH / maxH) * 3 + (warningOnly ? 8 : (7 - list.length) * .8)
+  return { score, cx, cy, width, height, cos: cos * direction, sin: sin * direction, warningOnly }
 }
 
 function cropLine(line, gray, w, h, direction = 1) {
@@ -172,7 +175,7 @@ function cropLine(line, gray, w, h, direction = 1) {
     cx + (cos * u * line.width - sin * v * line.height) / 2,
     cy + (sin * u * line.width + cos * v * line.height) / 2,
   ])
-  return { image: { data, width, height, aspect: line.width / line.height }, corners }
+  return { image: { data, width, height, aspect: line.width / line.height, warningOnly: line.warningOnly }, corners }
 }
 
 function findLines(state, radius, strength) {

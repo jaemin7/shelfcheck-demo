@@ -75,6 +75,10 @@ public final class MainActivity extends ComponentActivity {
     }
 
     private final class ScannerBridge {
+        @JavascriptInterface public boolean hasRegistrationSheet() {
+            return !BuildConfig.REGISTRATION_SHEET_URL.isEmpty();
+        }
+
         @JavascriptInterface public void postMessage(String raw) {
             if (raw == null || raw.length() > 1024) return;
             runOnUiThread(() -> {
@@ -83,10 +87,19 @@ public final class MainActivity extends ComponentActivity {
                 try { msg = new JSONObject(raw); } catch (Exception ex) { return; }
                 String action = msg.optString("action");
                 if ("openSheet".equals(action)) {
-                    openInputSheet();
+                    openSheet(INPUT_SHEET, "입력");
                     return;
                 }
-                if ("stop".equals(action)) pendingNative = null;
+                if ("openRegistrationSheet".equals(action)) {
+                    if (hasRegistrationSheet()) {
+                        openSheet(Uri.parse(BuildConfig.REGISTRATION_SHEET_URL), "등록");
+                    }
+                    return;
+                }
+                if ("stop".equals(action) && pendingNative != null
+                        && pendingNative.optInt("session") == msg.optInt("session")) {
+                    pendingNative = null;
+                }
                 if ("start".equals(action) && checkSelfPermission(Manifest.permission.CAMERA)
                         != PackageManager.PERMISSION_GRANTED) {
                     pendingNative = msg;
@@ -98,19 +111,19 @@ public final class MainActivity extends ComponentActivity {
         }
     }
 
-    // Only the fixed sheet can leave the offline WebView. Never forward a
+    // Only fixed destinations can leave the offline WebView. Never forward a
     // caller-supplied URL, clipboard contents, or shelf data to the intent.
-    private void openInputSheet() {
+    private void openSheet(Uri destination, String label) {
         if (!hasWindowFocus()) return;
-        if (INPUT_SHEET == null) {
+        if (destination == null) {
             Toast.makeText(this, "이 설치 파일에는 입력 시트가 설정되지 않았어요.", Toast.LENGTH_SHORT).show();
             return;
         }
         try {
-            startActivity(new Intent(Intent.ACTION_VIEW, INPUT_SHEET)
+            startActivity(new Intent(Intent.ACTION_VIEW, destination)
                     .addCategory(Intent.CATEGORY_BROWSABLE));
         } catch (ActivityNotFoundException | SecurityException unavailable) {
-            Toast.makeText(this, "입력 시트를 열 수 없어요. Google Sheets 앱이나 브라우저를 확인해 주세요.",
+            Toast.makeText(this, label + " 시트를 열 수 없어요. Google Sheets 앱이나 브라우저를 확인해 주세요.",
                     Toast.LENGTH_LONG).show();
             return;
         }

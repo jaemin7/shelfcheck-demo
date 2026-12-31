@@ -1,7 +1,7 @@
 {
   "name": "library-scan",
   "private": true,
-  "version": "2.4.0",
+  "version": "2.5.0",
   "type": "module",
   "scripts": {
     "predev": "node scripts/sample-catalog.js && node scripts/assets.js",

@@ -48,9 +48,6 @@ header { background: white; border-bottom: 1px solid var(--line); padding-top: e
 .offline.ok i { background: #17ad7a }
 .flat { color: #53615c; font-size: 14px; gap: 6px; padding: 5px 0; line-height: 1.25 }
 .flat svg { width: 17px; height: 17px }
-.help-button { position: relative; padding-left: 22px }
-.help-button::before { content:''; position: absolute; left:0; width:1px; height:19px; background:var(--line) }
-.help-button svg { width: 19px; height: 19px }
 main { padding: 36px 0 max(60px, env(safe-area-inset-bottom)) }
 .headline { margin-bottom: 22px }
 h1 { font-size: 30px; line-height: 1.25; letter-spacing: -.04em; font-weight: 770 }
@@ -254,9 +251,7 @@ dialog input { border:1px solid #d8e2dc; padding:14px 15px; border-radius:12px; 
   .brand { font-size:21px; gap:7px }
   .brand img { width:32px }
   .header-info { gap:13px }
-  .db, .help-button span, .help-button::before { display:none }
-  .help-button { padding:5px; margin:0 -5px }
-  .help-button svg { width:22px; height:22px }
+  .db { display:none }
   .offline { padding:6px 8px; font-size:12px; gap:5px }
   main { padding-top:20px }
   .headline { margin-bottom:15px; gap:10px }

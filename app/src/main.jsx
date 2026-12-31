@@ -1,11 +1,14 @@
 import { useEffect, useRef, useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import { ArrowRight, Check, ChevronDown, CircleHelp, Copy, Database, History as HistoryIcon, Keyboard, Library, Pencil, Plus, Search, ShieldAlert, Trash2 } from 'lucide-react'
-import Scanner from './Scanner.jsx'
+import Scanner, { lengthMessage } from './Scanner.jsx'
+import Registration from './Registration.jsx'
+import { MenuButton, SideMenu } from './SideMenu.jsx'
 import { Rules, Verdict, Rows, Modal, ShelfList, ShelfForm, ConfirmDelete, WorkSummary, WorkForm, CopySummary, SheetLink, History, Help, OtherCopies, TruckHelp } from './Log.jsx'
 import { expectedCount, loadCatalog, installOffline } from './catalog.js'
 import { accessKey, shared, rememberAccess } from './share.js'
 import { inputSheetUrl } from './sheet.js'
+import { registrationSheetUrl } from './registerSheet.js'
 import { releaseVersion, ReleaseNotes, shouldShowRelease, markReleaseSeen, Invitation, InstallGuide, showInstall, inKakao } from './Install.jsx'
 import { openAndroidSheet } from './native.js'
 import { warmOcr } from './ocr.js'
@@ -40,6 +43,8 @@ function App({ secret }) {
   const counts = summarize(active.records)
   const [books, setBooks] = useState(null)
   const [sheetUrl, setSheetUrl] = useState('')
+  const [registrationUrl, setRegistrationUrl] = useState('')
+  const canRegister = true // Also let the local example exercise both tasks.
   const hasSheet = Boolean(sheetUrl || openAndroidSheet)
   const [offline, setOffline] = useState('기기 저장 중')
   const [installGuide, setInstallGuide] = useState(shared && showInstall)
@@ -47,6 +52,7 @@ function App({ secret }) {
   const [installError, setInstallError] = useState('')
   const [problem, setProblem] = useState('')
   const [saveError, setSaveError] = useState(Boolean(data.unavailable))
+  const [registering, setRegistering] = useState(false)
   const [modal, setModal] = useState('')
   const [deleteTarget, setDeleteTarget] = useState(null)
   const [detail, setDetail] = useState(null)
@@ -73,6 +79,9 @@ function App({ secret }) {
         // A missing shortcut must never interrupt scanning or offline setup.
         if (shared) inputSheetUrl(secret).then(url => {
           if (active) setSheetUrl(url)
+        }).catch(() => {})
+        if (shared) registrationSheetUrl(secret).then(url => {
+          if (active) setRegistrationUrl(url)
         }).catch(() => {})
       } catch (error) {
         if (shared && error.name === 'OperationError') setInvalidLink(true)
@@ -157,6 +166,13 @@ function App({ secret }) {
     setDetail(null)
     setDeleteTarget(null)
   }
+  function switchTask(next) {
+    setRegistering(next)
+    setFocused(false)
+    setToast('')
+    close()
+    window.scrollTo(0, 0)
+  }
   function switchTo(id, shelves = data.shelves) {
     commit({ ...data, activeId: id, shelves })
     setResult(null)
@@ -204,10 +220,13 @@ function App({ secret }) {
       <div className="header-info">
         <span className="db"><Database/>{expectedCount.toLocaleString()}권</span>
         <span className={'offline ' + (books && offline === '오프라인 준비 완료' ? 'ok' : '')}><i/>{problem ? '목록 오류' : !books ? '도서 목록 준비 중' : offline}</span>
-        <button className="flat help-button" onClick={() => setModal('help')} aria-label="사용 안내"><CircleHelp/><span>사용 안내</span></button>
+        <MenuButton expanded={modal === 'menu'} open={() => setModal('menu')}/>
       </div>
     </div></header>
     <main className="wrap">
+      {canRegister && <Registration visible={registering} books={books} paused={!!modal}
+        problem={problem} registrationUrl={registrationUrl}/>}
+      {!registering && <>
       {installGuide && <InstallGuide dismiss={() => setInstallGuide(false)}/>}
       {installError && !problem && <div role="alert" className="alert offline-warning">
         {installError}<button onClick={() => location.reload()}>다시 시도</button>
@@ -260,7 +279,8 @@ function App({ secret }) {
             {query && <button className="clear" type="button" aria-label="입력 지우기" onClick={() => { setQuery(''); setInvalid(false); input.current.blur() }}>×</button>}
           </div>
           <button type="submit" disabled={!books}><Search/>조회</button>
-          {invalid && <p className="error" role="alert">E, W, M, N 중 한 글자와 숫자 6자리를 입력해 주세요.</p>}
+          {invalid && <p className="error" role="alert">{canRegister && /^[EWMN][0-9]+$/.test(normalize(query))
+            ? lengthMessage : 'E, W, M, N 중 한 글자와 숫자 6자리를 입력해 주세요.'}</p>}
         </form>
         {result ? <Verdict {...result} open={() => pick(result.book)} undo={() => undo(result.book.code)}
           onDismiss={() => setResult(null)}/> : <Rules/>}
@@ -276,10 +296,13 @@ function App({ secret }) {
         </div>
         <Rows records={active.records.slice(0,5)} onPick={pick}/>
       </section>
+      </>}
     </main>
-    {modal && <Modal key={modal} title={titles[modal]} close={close}>
+    {modal === 'menu' && <SideMenu close={close} help={() => setModal('help')}
+      registering={registering} choose={canRegister ? switchTask : undefined}/>}
+    {modal && modal !== 'menu' && <Modal key={modal} title={titles[modal]} close={close}>
       {modal === 'release' && <ReleaseNotes close={close}/>}
-      {modal === 'help' && <>{shared && <InstallGuide/>}<Help hasSheet={hasSheet}/></>}
+      {modal === 'help' && <>{shared && <InstallGuide/>}<Help hasSheet={hasSheet} registering={registering} canRegister={canRegister}/></>}
       {modal === 'truck' && <TruckHelp/>}
       {modal === 'select' && <>
         <button className="flat edit-shelf" onClick={() => setModal('edit')}><Pencil/>현재 선반번호 수정</button>

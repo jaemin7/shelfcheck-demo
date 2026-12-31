@@ -137,6 +137,41 @@ async function check(page) {
     await dialog.getByRole('status').filter({hasText: label + ' 완료'}).waitFor()
   }
   console.log('PASS individual values including zeros')
+
+  stage = 'open registration'
+  await dialog.getByRole('button', { name: '닫기', exact: true }).click()
+  await button('메뉴 열기').click()
+  await button('선반 등록').click()
+  for (const value of ['w910001', 'e920002', 'W910001']) {
+    await page.getByLabel('등록번호 직접 입력').fill(value)
+    await button('추가').click()
+  }
+  assert.equal(await page.locator('.register-list li').count(), 2)
+  await button('시트용 복사').click()
+  const registrationLink = dialog.locator('a.sheet-link')
+  const id = process.env.SHELFCHECK_DEMO_REGISTER_SHEET_ID?.trim()
+  const gid = process.env.SHELFCHECK_DEMO_REGISTER_GID?.trim()
+  if (id) {
+    const url = 'https://docs.google.com/spreadsheets/d/' + id + '/edit'
+    assert.equal(await registrationLink.getAttribute('href'), url + (gid ? '?gid=' + gid + '#gid=' + gid : ''))
+  } else assert.equal(await registrationLink.count(), 0)
+  await dialog.getByLabel('작업자', {exact: true}).fill(worker)
+  await dialog.getByLabel('작업 날짜', {exact: true}).fill('2026-01-15')
+  const codes = ['W910001', 'E920002']
+  for (const [label, values] of [
+    ['날짜와 이름 포함 복사', ['1월 15일', worker, ...codes]],
+    ['등록번호만 복사', codes],
+  ]) {
+    stage = label
+    await button(label).click()
+    await page.waitForFunction(n => window.sheetWrites.length >= n, ++writes)
+    const entry = await page.evaluate(() => window.sheetWrites.at(-1))
+    assert.equal(entry.tsv, values.join('\n'))
+    assert.deepEqual(entry.rows, values.map(value => [value]))
+    assert.deepEqual(entry.fills, values.map(() => ['', null]))
+    assert.deepEqual(entry.fonts, values.map(() => ['Malgun Gothic', '10pt']))
+  }
+  console.log('PASS registration, duplicate prevention, sheet isolation and two vertical clipboard formats')
 }
 
 async function run() {
