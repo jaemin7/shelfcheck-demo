@@ -29,8 +29,8 @@ header { background:white; height:63px; padding:0 3.5%; border-bottom:1px solid 
 .brand span,.ready { font-size:12px; font-weight:650; line-height:20px; border-radius:6px; padding:0 6px; letter-spacing:-.025em; background:#e5f4ee; color:#01684e }
 .ready { display:flex; align-items:center; gap:4px; font-size:11px; padding:2px 7px; border-radius:28px; background:#e9f8f2 }
 .ready:before, #camera-state:before { content:""; width:7px; height:7px; background:#19ac80; border-radius:50% }
-#about { width:36px; height:44px; margin-right:-7px; color:#53675e }
-#about svg { width:21px; height:21px }
+#menu { width:36px; height:44px; margin-right:-7px; color:#53675e }
+#menu svg { width:21px; height:21px }
 main { width:93%; margin-inline:auto; padding:20px 0 calc(26px + env(safe-area-inset-bottom)) }
 .headline { margin-bottom:15px }
 h1 { font-size:22px; font-weight:735; letter-spacing:-.052em }
@@ -214,3 +214,25 @@ body:has(dialog[open]) { overflow:hidden }
   .book { font-size:10px }
 }
 @media(prefers-reduced-motion:reduce){* { animation:none!important; transition:none!important }}
+
+#menu { margin-left:6px; width:40px; height:40px; border:1px solid var(--line); border-radius:12px; background:#f7faf8 }
+dialog.drawer {
+  position:fixed; inset:0 max(0px,calc((100vw - 430px) / 2)) 0 auto;
+  margin:0; width:min(320px,84vw); max-height:none; height:100%; border-radius:20px 0 0 20px;
+  padding-block:max(16px,env(safe-area-inset-top)) max(16px,env(safe-area-inset-bottom));
+}
+@media(min-width:480px) { dialog.drawer { right:calc((100vw - 390px) / 2) } }
+.drawer[open] { display:flex; flex-direction:column }
+.drawer>.row { padding:0 0 12px 12px; border-bottom:1px solid var(--line) }
+.drawer #dialog-content, .drawer nav { flex:1; display:flex; flex-direction:column; gap:8px }
+.drawer nav button { padding:14px; gap:12px; font-size:16px; justify-content:flex-start; border-radius:13px }
+.drawer nav button[aria-current] { color:#006b50; background:#e6f7f0 }
+.drawer nav svg:last-child { margin-left:auto }
+#about { margin-top:auto; border-top:1px solid var(--line); border-radius:0; color:#40554e }
+#next-task { background:white; color:var(--green); border:1px solid var(--line) }
+#register-count, #register-worker, #register-status { color:var(--green) }
+#register-work { border-top:1px solid var(--line); height:46px }
+#register-status { margin-block:10px; font-size:14px; font-weight:650 }
+.record.registered { font-size:16px; gap:12px }
+.registered span { flex:none; color:var(--muted); font-size:13px; width:20px; text-align:center }
+.registered svg { margin-left:auto; color:var(--muted) }

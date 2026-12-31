@@ -20,7 +20,7 @@
 
   const validCode = value => typeof value === 'string' && /^D[0-9]{6}$/.test(value)
 
-  function scan(catalog, records, input) {
+  function scan(catalog, records, input, registering = false) {
     const { printed, barcode } = input ?? {}
     const unchanged = outcome => ({ outcome, records, book: null })
 
@@ -33,7 +33,7 @@
     const previous = records.find(item => item.code === printed)
     if (previous) return { outcome: 'duplicate', records, book: previous }
 
-    const book = Object.freeze({ ...entry, kind: classify(entry) })
+    const book = Object.freeze(registering ? { code: printed } : { ...entry, kind: classify(entry) })
     return { outcome: 'added', records: Object.freeze([...records, book]), book }
   }
 
@@ -49,7 +49,13 @@
     return full ? ['체험자', '260115_10시', ...counts] : counts
   }
 
-  const api = Object.freeze({ createCatalog, scan, summarize, row })
+  // 화면에서만 역순으로 보여 주고 시트에는 스캔 순서를 유지한다.
+  function column(records, day, worker) {
+    const codes = records.map(record => record.code)
+    return worker ? [day, worker, ...codes] : codes
+  }
+
+  const api = Object.freeze({ createCatalog, scan, summarize, row, column })
   if (typeof module === 'object' && module.exports) module.exports = api
   else globalThis.ShelfLogic = api
 })()

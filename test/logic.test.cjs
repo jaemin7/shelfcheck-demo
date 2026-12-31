@@ -1,6 +1,6 @@
 const test = require('node:test')
 const assert = require('node:assert/strict')
-const { createCatalog, scan, summarize, row } = require('../src/logic.js')
+const { createCatalog, scan, summarize, row, column } = require('../src/logic.js')
 
 const catalog = createCatalog()
 const [a, b, c, d, e] = catalog.map(book => book.code)
@@ -94,4 +94,15 @@ test('체험 순서대로 입력하면 중복과 충돌을 제외한 5권의 한
   assert.deepEqual(summarize(records), { total: 5, discard: 2, truck: 2, keep: 1 })
   assert.deepEqual(row(records), ['체험자', '260115_10시', '5', '2', '2'])
   assert.deepEqual(row(records, false), ['5', '2', '2'])
+})
+
+test('선반 등록은 가상 도서의 등록번호만 한 번씩 모으고 스캔한 순서로 복사한다', () => {
+  let records = []
+  for (const code of [b, a, b, c]) records = scan(catalog, records, match(code), true).records
+  assert.deepEqual(records, [{ code: b }, { code: a }, { code: c }])
+  assert.deepEqual(column(records, '1월 2일', '체험자'), ['1월 2일', '체험자', b, a, c])
+  assert.equal(column(records).join('\n'), [b, a, c].join('\n'))
+  assert.equal(scan(catalog, records, match('D000000'), true).outcome, 'unknown')
+  assert.equal(scan(catalog, records, { printed: a, barcode: b }, true).outcome, 'conflict')
+  assert.equal(scan(catalog, records, match('D12345'), true).outcome, 'invalid')
 })

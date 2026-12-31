@@ -178,5 +178,5 @@
     }
   }
 
-  globalThis.DemoSheet = Object.freeze({ work, preview, copy })
+  globalThis.DemoSheet = Object.freeze({ work, preview, copy, aliases: Object.freeze(aliases) })
 })()

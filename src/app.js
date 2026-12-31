@@ -3,7 +3,8 @@
   const $ = selector => document.querySelector(selector)
   const icon = name => '<svg aria-hidden="true"><use href="#ico-' + name + '"/></svg>'
   const catalog = ShelfLogic.createCatalog()
-  const current = () => DemoShelves.current
+  let registering = false
+  const current = () => registering ? DemoRegister.current : DemoShelves.current
   const covers = ['forest', 'orbit', 'wave', 'garden', 'moon'].map(name => 'art/' + name + '.svg')
   const labels = { discard:'폐기도서', keep:'그대로 둘 도서', lost:'소재불명 도서', preserve:'보존번호 없는 도서' }
   const symbols = { discard:'trash', keep:'tick', lost:'lost', preserve:'archive' }
@@ -28,6 +29,8 @@
   }
 
   function open(title, html) {
+    dialog.classList.remove('drawer')
+    $('#menu').setAttribute('aria-expanded', 'false')
     $('#dialog-title').textContent = title
     const content = $('#dialog-content')
     content.innerHTML = html
@@ -48,12 +51,45 @@
   const ui = {open,close,notify,change:resetView}
   $('#shelves').onclick = () => DemoShelves.select(ui)
   $('#add-shelf').onclick = () => DemoShelves.create(ui)
-  $('#about').onclick = () => {
+  $('#register-work').onclick = () => DemoRegister.work(ui, false)
+  $('#copy-column').onclick = () => DemoRegister.work(ui, true)
+  $('#next-task').onclick = () => DemoRegister.clear(ui, true)
+  dialog.onclose = () => $('#menu').setAttribute('aria-expanded', 'false')
+  $('#menu').onclick = () => {
+    const root = open('메뉴', '<nav aria-label="작업 메뉴">' +
+      '<button>' + icon('scan') + '도서 스캔</button>' +
+      '<button>' + icon('archive') + '선반 등록</button>' +
+      '<button id="about">' + icon('info') + '사용 안내' + icon('next') + '</button></nav>')
+    dialog.classList.add('drawer')
+    $('#menu').setAttribute('aria-expanded', 'true')
+    const [scan, register] = root.querySelectorAll('button')
+    const active = registering ? register : scan
+    active.setAttribute('aria-current', 'page')
+    active.insertAdjacentHTML('beforeend', icon('tick'))
+    scan.onclick = () => choose(false)
+    register.onclick = () => choose(true)
+    $('#about').onclick = help
+  }
+  function choose(mode) {
+    close()
+    if (mode === registering) return
+    registering = mode
+    $('h1').textContent = mode ? '선반 등록' : '도서 스캔'
+    $('#scan-actions').hidden = $('#scan-tally').hidden = $('#history').hidden = mode
+    $('#register-tally').hidden = $('#next-task').hidden = !mode
+    $('#idle p').textContent = mode ? '가상 도서 5권의 등록번호를 차례로 읽어요' : '가상 도서 5권을 차례로 비추고 자동으로 분류해요'
+    $('#manual button').innerHTML = mode ? icon('plus') + '추가' : icon('search') + '조회'
+    $('.recent h2').innerHTML = icon('history') + (mode ? '등록 목록' : '최근 스캔')
+    resetView()
+    window.scrollTo(0, 0)
+  }
+  function help() {
     const root = open('사용 안내', '<div class="stack">' +
-      '<p><b>안드 v2.3 체험판</b>에서 서가 한 칸을 정리해 보세요. 실제 카메라와 도서관 자료를 사용하지 않아요.</p>' +
+      '<p><b>안드 v2.5 체험판</b>에서 서가 한 칸을 정리해 보세요. 실제 카메라와 도서관 자료를 사용하지 않아요.</p>' +
       '<p><b>카메라 켜기</b>를 누르면 가상 도서 다섯 권이 지나가요. 첫 책의 중복 스캔과 두 번째 책의 5·6 오인식을 확인해 보세요.</p>' +
       '<p>표지나 등록번호로 한 권씩 조회할 수도 있어요. 같은 선반에서 같은 책은 한 번만 세요.</p>' +
       '<p><b>시트용 복사</b>로 5칸이나 3칸을 복사한 뒤 <b>입력 시트 열기</b>에서 <b>붙여넣기</b>를 눌러 보세요.</p>' +
+      '<p><b>선반 등록</b>에서는 등록번호만 모아요. 시트용 복사에서 가상 작업자를 선택해 복사하고 <b>등록 시트 열기 → 붙여넣기</b>를 누르세요. 작업을 마치면 <b>다음 작업</b>으로 넘어가세요.</p>' +
       '<p class="note">새로고침하면 선반과 기록이 초기화돼요.</p><button class="primary">카메라 켜기</button></div>')
     root.querySelector('button').onclick = () => { close(); start() }
   }
@@ -80,6 +116,9 @@
 
   function refresh() {
     const shelf = current()
+    document.querySelectorAll('.book').forEach((el,i) =>
+      el.classList.toggle('counted',shelf.records.some(item => item.code === catalog[i].code)))
+    if (registering) return DemoRegister.refresh(ui)
     const counts = ShelfLogic.summarize(shelf.records)
     for (const key of ['total','discard','truck']) $('#' + key).textContent = counts[key]
     const lost = shelf.records.filter(book => decision(book) === 'lost').length
@@ -90,11 +129,10 @@
     $('#shelves span').textContent = shelf.name
     $('#copy-row').disabled = $('#clear').hidden = !counts.total
     recordsIn($('#results'))
-    document.querySelectorAll('.book').forEach((el,i) =>
-      el.classList.toggle('counted',shelf.records.some(item => item.code === catalog[i].code)))
   }
 
   function resetView() {
+    $('#register-status').hidden = true
     stop()
     verdict.hidden = true
     query.value = ''
@@ -109,7 +147,7 @@
       '</p><button class="secondary danger">' + (all ? '초기화' : '전체 삭제') + '</button><button class="flat">취소</button></div>')
     root.querySelector('.flat').onclick = close
     root.querySelector('.danger').onclick = () => {
-      if (all) DemoShelves.reset()
+      if (all) { DemoShelves.reset(); DemoRegister.reset(); choose(false) }
       else Object.assign(current(), {records:[], pendingPaste:null, sheetRow:null})
       close()
       resetView()
@@ -117,7 +155,7 @@
       if (all) window.scrollTo(0,0)
     }
   }
-  $('#clear').onclick = () => confirmClear(false)
+  $('#clear').onclick = () => registering ? DemoRegister.clear(ui, false) : confirmClear(false)
   $('#reset').onclick = () => confirmClear(true)
   $('#history').onclick = () => recordsIn(open(current().name + ' · 스캔 기록', ''))
 
@@ -160,12 +198,12 @@
   // 카메라 시연에서는 캔버스에서 복원한 두 값만 판정에 사용한다.
   function collect(input) {
     const shelf = current()
-    const result = ShelfLogic.scan(catalog,shelf.records,input)
+    const result = ShelfLogic.scan(catalog,shelf.records,input,registering)
     const { outcome, book } = result
     view.dataset.phase = outcome
     if (!book) {
       verdict.hidden = true
-      live(outcome === 'conflict' ? '집계 보류 · 인쇄 ' + input.printed + ' ≠ 바코드 ' + input.barcode : '등록번호를 확인할 수 없어요', 'hold')
+      live(outcome === 'conflict' ? (registering ? '등록 보류' : '집계 보류') + ' · 인쇄 ' + input.printed + ' ≠ 바코드 ' + input.barcode : '등록번호를 확인할 수 없어요', 'hold')
       return
     }
     const duplicate = outcome === 'duplicate'
@@ -173,6 +211,15 @@
       const time = new Date().toTimeString().slice(0,8)
       shelf.records = [...shelf.records, {...book, time}]
       beep()
+    }
+    if (registering) {
+      if (!duplicate) shelf.pending = null
+      const message = book.code + ' · ' + (duplicate ? '이미 등록됨' : '등록됨')
+      live(message, 'keep')
+      $('#register-status').textContent = message
+      $('#register-status').hidden = false
+      refresh()
+      return
     }
     live(labels[decision(book)] + '<b>' + book.code + '</b>' + (duplicate ? '<small>이미 집계됨</small>' : ''),book.kind)
     display(book, duplicate)
@@ -185,7 +232,8 @@
     const warning = $('#manual p')
     if (!catalog.some(item => item.code === code)) {
       warning.hidden = false
-      warning.textContent = '아래 가상 서가의 등록번호를 입력해 주세요.'
+      warning.textContent = /^D[0-9]+$/.test(code) && code.length !== 7
+        ? '등록번호는 영문 한 글자와 숫자 6자리예요. 자릿수를 확인해 주세요.' : '아래 가상 서가의 등록번호를 입력해 주세요.'
       query.focus()
       return
     }
@@ -194,7 +242,8 @@
     query.value = ''
     query.blur()
     collect({printed:code,barcode:code})
-    verdict.scrollIntoView({block:'nearest'})
+    const target = registering ? $('#register-status') : verdict
+    target.scrollIntoView({block:'nearest'})
   }
   query.oninput = () => { $('#manual p').hidden = true }
   query.onfocus = pauseIfNeeded
@@ -287,7 +336,7 @@
         schedule(() => show(...steps[++position]), mismatch ? 2350 : 1610)
       } else {
         playing = false
-        $('#camera-state').textContent = mismatch ? '집계 보류' : '시연 완료'
+        $('#camera-state').textContent = mismatch ? (registering ? '등록 보류' : '집계 보류') : '시연 완료'
         if (mismatch) {
           const retry = document.createElement('button')
           retry.textContent = '다시 스캔'
